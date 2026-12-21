@@ -10,18 +10,28 @@ jobs:
     steps:
       - uses: actions/checkout@v4
 
+      - name: Unzip project if only a ZIP was uploaded
+        run: |
+          if [ -z "$(find . -name settings.gradle -not -path './.git/*' | head -n1)" ]; then
+            z=$(find . -maxdepth 1 -name '*.zip' | head -n1)
+            if [ -n "$z" ]; then
+              echo "Unzipping $z"
+              mkdir -p proj
+              unzip -q "$z" -d proj
+            fi
+          fi
+
       - name: Find project folder
         id: p
         run: |
-          f=$(find . -name settings.gradle | head -n1)
+          f=$(find . -name settings.gradle -not -path './.git/*' | head -n1)
           if [ -z "$f" ]; then
-            echo "ERROR: settings.gradle NOT FOUND. Project files were not uploaded properly. Files in repo:"
+            echo "ERROR: settings.gradle NOT FOUND"
             find . -maxdepth 3 -not -path './.git/*' | head -80
             exit 1
           fi
           d=$(dirname "$f")
           echo "Project folder: $d"
-          ls -la "$d"
           echo "dir=$d" >> "$GITHUB_OUTPUT"
 
       - uses: actions/setup-java@v4
